@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz de Textos Jornalísticos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f3ee; --paper: #fffdf9; --ink: #221a26; --muted: #6f6475; --line: #e7dfe4;
+    --plum: #6b2361; --magenta: #c2185b; --soft: #f3e6ef;
+    --ok: #1d7348; --ok-bg: #e2f3e9; --bad: #b3261e; --bad-bg: #fbe6e4; --hint-bg: #fff4d1; --hint-ink: #6b5200;
+    --shadow: 0 1px 2px rgba(60,20,60,.06), 0 8px 24px rgba(60,20,60,.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16121a; --paper: #211b26; --ink: #f2ecf4; --muted: #ab9fb3; --line: #362d3d;
+      --plum: #e39bd6; --magenta: #ff79ac; --soft: #33243a;
+      --ok: #7ad9a5; --ok-bg: #173527; --bad: #ff9a90; --bad-bg: #42211f; --hint-bg: #3a3218; --hint-ink: #f4dc8c;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 64px; }
+  h1, h2, h3, .serif { font-family: Fraunces, Georgia, serif; }
+
+  /* cabeçalho estilo jornal */
+  header { text-align: center; padding: 32px 0 16px; }
+  .kicker { font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--magenta); font-weight: 600; }
+  header h1 { font-size: clamp(2rem, 7vw, 3rem); font-weight: 800; line-height: 1.05; margin: 6px 0 10px; letter-spacing: -.01em; }
+  .rule { border: 0; border-top: 3px double var(--ink); opacity: .7; margin: 0; }
+  .dateline { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); padding: 6px 2px; border-bottom: 1px solid var(--line); }
+
+  /* abas */
+  .tabs { display: flex; gap: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 5px; margin: 20px auto 24px; max-width: 360px; box-shadow: var(--shadow); }
+  .tab { flex: 1; font: 600 .95rem Inter, sans-serif; border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 10px 12px; cursor: pointer; transition: .2s; }
+  .tab[aria-selected="true"] { background: linear-gradient(135deg, var(--plum), var(--magenta)); color: #fff; }
+  .tab:focus-visible, .btn:focus-visible, .opt:focus-visible, .chip:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: var(--shadow); }
+  .hidden { display: none !important; }
+
+  /* quiz */
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+  .pill { background: var(--soft); color: var(--plum); border-radius: 999px; padding: 3px 12px; font-weight: 600; font-size: .8rem; }
+  .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 12px 0 22px; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--plum), var(--magenta)); border-radius: 999px; transition: width .4s ease; }
+  #question { font-size: 1.35rem; line-height: 1.3; margin: 0 0 18px; font-weight: 600; }
+  .opts { display: grid; gap: 10px; }
+  .opt { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--ink); background: var(--paper);
+    border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; transition: border-color .15s, transform .15s, background .15s; }
+  .opt:hover:not(:disabled) { border-color: var(--plum); transform: translateY(-1px); }
+  .opt:disabled { cursor: default; }
+  .letter { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--plum); font-weight: 700; font-size: .85rem; }
+  .opt.ok { border-color: var(--ok); background: var(--ok-bg); } .opt.ok .letter { background: var(--ok); color: #fff; }
+  .opt.bad { border-color: var(--bad); background: var(--bad-bg); animation: shake .35s; } .opt.bad .letter { background: var(--bad); color: #fff; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .box { margin-top: 16px; padding: 14px 16px; border-radius: 14px; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .hint { background: var(--hint-bg); color: var(--hint-ink); }
+  .exp.ok { background: var(--ok-bg); } .exp.bad { background: var(--bad-bg); }
+  .exp a { color: var(--plum); font-weight: 600; }
+  .row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; justify-content: space-between; }
+  .btn { font: 600 .95rem Inter, sans-serif; border-radius: 12px; padding: 11px 20px; cursor: pointer; border: 2px solid transparent; }
+  .btn.primary { background: linear-gradient(135deg, var(--plum), var(--magenta)); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--plum); border-color: var(--plum); }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  /* níveis */
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .lvl-F { background: var(--ok-bg); color: var(--ok); }
+  .lvl-M { background: var(--hint-bg); color: var(--hint-ink); }
+  .lvl-D { background: var(--bad-bg); color: var(--bad); }
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+  .level { font: inherit; color: var(--ink); text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 16px;
+    padding: 16px; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .level:hover { border-color: var(--plum); transform: translateY(-2px); }
+  .level:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+  .level b { display: block; font-family: Fraunces, serif; font-size: 1.2rem; margin: 6px 0 2px; }
+  .level small { color: var(--muted); }
+  .level .emo { font-size: 1.6rem; }
+
+  /* resultado */
+  #result { text-align: center; }
+  .ring { --p: 0; width: 160px; height: 160px; margin: 12px auto; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--magenta) calc(var(--p) * 1%), var(--line) 0); }
+  .ring > div { width: 128px; height: 128px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
+  .ring b { font-family: Fraunces, serif; font-size: 2.2rem; color: var(--plum); line-height: 1; }
+  .ring small { color: var(--muted); }
+  .weak { text-align: left; margin: 18px 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .weak li { display: flex; justify-content: space-between; gap: 8px; background: var(--soft); border-radius: 12px; padding: 10px 14px; }
+  .weak a { color: var(--plum); font-weight: 600; }
+
+  /* revisão */
+  .chips { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 0; background: var(--bg); }
+  @media (max-width: 600px) { .chips { position: static; } }
+  .chip { flex: none; font: 600 .8rem Inter, sans-serif; color: var(--plum); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; }
+  .chip:hover { border-color: var(--plum); }
+  .sec { margin-top: 18px; scroll-margin-top: 110px; }
+  .sec h2 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sec .lede { color: var(--muted); margin: 0 0 16px; }
+  .sec h3 { font-size: 1.1rem; margin: 22px 0 8px; color: var(--plum); }
+  .sec ul { padding-left: 20px; margin: 8px 0; } .sec li { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .mini { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--bg); }
+  .mini h4 { margin: 0 0 4px; font-size: 1rem; }
+  .mini p { margin: 0; font-size: .92rem; }
+  .mini .ex { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .quote { border-left: 4px solid var(--magenta); padding: 6px 14px; margin: 12px 0; font-family: Fraunces, serif; font-size: 1.05rem; }
+  .quote cite { display: block; font: .8rem Inter, sans-serif; color: var(--muted); margin-top: 4px; font-style: normal; }
+  .tip { background: var(--soft); border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: .95rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--plum); }
+  .scroll { overflow-x: auto; }
+  .go { margin-top: 18px; text-align: right; }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">Edição de estudo · Unidade I</div>
+    <h1>Quiz de Textos Jornalísticos</h1>
+    <hr class="rule">
+    <div class="dateline"><span>Bom texto · Conceitos · Teorias · Lead</span><span>66 perguntas · 3 níveis</span></div>
+    <a href="../" style="display:inline-block;margin-top:14px;font-size:.85rem;font-weight:600;color:var(--plum);text-decoration:none">← Voltar para o Quiz de Jornalismo</a>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-quiz" aria-selected="true" data-view="quiz">📝 Quiz</button>
+    <button class="tab" role="tab" id="tab-rev" aria-selected="false" data-view="revisao">📚 Revisão</button>
+  </nav>
+
+  <!-- ================= QUIZ ================= -->
+  <div id="view-quiz">
+    <section class="card" id="levels">
+      <h2 class="serif" style="margin:0">Escolha o nível</h2>
+      <p style="color:var(--muted);margin:4px 0 0">Comece pelo fácil para aquecer ou encare todas de uma vez.</p>
+      <div class="levels">
+        <button class="level" data-level="F"><span class="emo">🌱</span><b>Fácil</b><small></small></button>
+        <button class="level" data-level="M"><span class="emo">🔥</span><b>Médio</b><small></small></button>
+        <button class="level" data-level="D"><span class="emo">🧠</span><b>Difícil</b><small></small></button>
+        <button class="level" data-level="all"><span class="emo">🏆</span><b>Todas</b><small></small></button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="quiz">
+      <div class="meta"><span id="count"></span><span class="tags"><span class="pill" id="level"></span><span class="pill" id="topic"></span></span></div>
+      <div class="bar"><div id="progress"></div></div>
+      <h2 id="question"></h2>
+      <div class="opts" id="options"></div>
+      <div class="box hint hidden" id="hint"></div>
+      <div class="box exp hidden" id="exp"></div>
+      <div class="row">
+        <button class="btn ghost" id="hintBtn">💡 Dica</button>
+        <button class="btn primary hidden" id="nextBtn">Próxima →</button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="result">
+      <h2 class="serif">Resultado</h2>
+      <div class="ring" id="ring"><div><span><b id="score"></b><br><small id="pct"></small></span></div></div>
+      <p id="msg"></p>
+      <p style="color:var(--muted)" id="hintsUsed"></p>
+      <ul class="weak" id="weak"></ul>
+      <div class="row" style="justify-content:center">
+        <button class="btn ghost" id="again">Repetir este nível</button>
+        <button class="btn primary" id="restart">Escolher outro nível</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= REVISÃO ================= -->
+  <div id="view-revisao" class="hidden">
+    <nav class="chips">
+      <a class="chip" href="#r-texto">Bom texto</a>
+      <a class="chip" href="#r-conceitos">Conceitos</a>
+      <a class="chip" href="#r-teorias">Newsmaking e agenda</a>
+      <a class="chip" href="#r-gate">Gatekeeper e gatewatching</a>
+      <a class="chip" href="#r-fato">Fato, notícia e boato</a>
+      <a class="chip" href="#r-criterios">Noticiabilidade</a>
+      <a class="chip" href="#r-objetividade">Objetividade</a>
+      <a class="chip" href="#r-piramide">Pirâmide e lead</a>
+    </nav>
+
+    <section class="card sec" id="r-texto">
+      <div class="kicker">Unidade I</div>
+      <h2>Regras do bom texto</h2>
+      <p class="lede">Três regras: concisão, correção e clareza.</p>
+      <div class="grid">
+        <div class="mini"><h4>✂️ Concisão</h4><p>Dizer o necessário, ser objetivo, nada de texto prolixo.</p><p class="ex">“Escrever é cortar palavra”: ganham o texto, o editor, o leitor e o setor de anúncios. “Quando escrever, pense no leitor.”</p></div>
+        <div class="mini"><h4>✅ Correção</h4><p>Gramática correta e ler o texto <b>3 vezes</b> (uma em voz alta). Frases curtas, ordem direta, parágrafos de <b>5 linhas</b>, linguagem coloquial.</p><p class="ex">Evitar repetir palavras no parágrafo. Cuidado com vírgula antes de verbo, “ou” e “e”.</p></div>
+        <div class="mini"><h4>🔍 Clareza</h4><p>Nada de ambiguidade: a maioria dos “seu” e “sua” pode sair. Não deixar dúvida para o leitor. Informação 100% correta.</p><p class="ex">Cuidado com pleonasmo, cacófato e com “acho / como / coisa / através”.</p></div>
+      </div>
+      <h3>Horas</h3>
+      <p>Usar de <b>0 a 24</b>: 15 horas, 15h45, 7 horas, 19 horas, 8h30, 21h25.</p>
+    </section>
+
+    <section class="card sec" id="r-conceitos">
+      <div class="kicker">Unidade I</div>
+      <h2>Conceitos jornalísticos</h2>
+      <div class="scroll"><table>
+        <tr><th>Conceito</th><th>O que a aula diz</th></tr>
+        <tr><td><b>Verdade</b></td><td>Um dos valores do conjunto de atributos que um acontecimento precisa ter para virar notícia.</td></tr>
+        <tr><td><b>Imparcialidade</b></td><td><b>Não existe</b>: o jornalista tem seu próprio mundo e valores.</td></tr>
+        <tr><td><b>Isenção</b></td><td>Contraditório, com as versões de todas as partes do fato. <b>Obrigação</b> do jornalista.</td></tr>
+        <tr><td><b>Subjetividade</b></td><td>Preferências de cada um: simpatia ou antipatia por entrevistados ou fatos.</td></tr>
+        <tr><td><b>Qualidade</b></td><td>Informação correta e precisa, vinda de fatos bem apurados. Ética.</td></tr>
+        <tr><td><b>Credibilidade</b></td><td>Conquistada com a busca constante da isenção. Ética e respeito.</td></tr>
+        <tr><td><b>Fonte</b></td><td>A <b>alma do jornalismo</b>. Sem fontes a matéria perde credibilidade e força.</td></tr>
+      </table></div>
+      <h3>Lei dos Lados</h3>
+      <p>Como a imparcialidade é impossível, em nome da isenção ouve-se todos os lados e o jornal publica as opiniões lado a lado; o leitor forma a própria opinião.</p>
+      <div class="tip">⚠️ O problema: em nome da isenção, o repórter pode acabar publicando <b>informações falsas</b> só para dar voz às fontes.</div>
+      <h3>Linha editorial</h3>
+      <p>Política definida pela direção da empresa que determina <b>como o veículo enxerga o mundo</b>. Indica valores, orienta como cada texto é redigido, quais termos usar e a hierarquia de cada tema na edição.</p>
+    </section>
+
+    <section class="card sec" id="r-teorias">
+      <div class="kicker">Teorias</div>
+      <h2>Newsmaking e agenda-setting</h2>
+      <h3>Newsmaking</h3>
+      <p>Analisa como as notícias são <b>construídas no dia a dia das redações</b>. A notícia é um <b>produto social e industrial</b>, resultado de seleção, codificação e transformação dos fatos em relatos.</p>
+      <div class="grid">
+        <div class="mini"><h4>Noticiabilidade</h4><p>Critérios, valores e julgamentos que decidem se o fato vira notícia.</p></div>
+        <div class="mini"><h4>Rotinas produtivas</h4><p>Fechamento de pautas, <i>deadlines</i>, divisão de editorias, contato com fontes. Moldam como a realidade é relatada.</p></div>
+        <div class="mini"><h4>Cultura profissional</h4><p>Crenças sobre o que é “bom jornalismo”, ética e linha editorial.</p></div>
+      </div>
+      <h3>Agenda-setting (agendamento)</h3>
+      <p>O público tende a achar mais importantes os assuntos que a imprensa veicula: <b>a mídia pauta as conversas da sociedade</b>. A suíte é uma aplicação da agenda-setting.</p>
+    </section>
+
+    <section class="card sec" id="r-gate">
+      <div class="kicker">Teorias</div>
+      <h2>Gatekeeper e gatewatching</h2>
+      <h3>Gatekeeper (“porteiro”)</h3>
+      <p>Termo aplicado ao jornalismo por <b>David White, em 1950</b>. O jornalista <b>filtra</b> os dados que chegam à redação e apresenta ao público só os mais importantes.</p>
+      <p><b>Age conforme:</b> critérios de noticiabilidade · orientação empresarial · posição ideológica do jornal · sanções subjetivas do próprio eu · pressão do furo e do tempo · linha editorial.</p>
+      <div class="grid">
+        <div class="mini"><h4>✅ Positivos</h4><p>Qualidade e credibilidade (checagem) · hierarquização da informação · responsabilidade editorial.</p></div>
+        <div class="mini"><h4>⚠️ Negativos</h4><p>Subjetividade e vieses · limitação do debate · exclusão de vozes minoritárias.</p></div>
+      </div>
+      <h3>Gatewatching (“vigilância de portão”)</h3>
+      <p>Surge com a internet: em vez de filtrar <b>antes</b> de publicar, monitora e faz <b>curadoria</b> do que já está na web. O gatewatcher costuma ser o público ou um intermediário (blogueiro, influencer). O jornalista passa de criador de conteúdo original a <b>curador e agregador</b>.</p>
+      <p class="ex" style="color:var(--muted)">Ex.: blogueiro de política que acompanha várias fontes, escolhe os links mais relevantes, comenta e compartilha.</p>
+      <div class="grid">
+        <div class="mini"><h4>✅ Positivos</h4><p>Diversidade e pluralidade · velocidade · engajamento do público.</p></div>
+        <div class="mini"><h4>⚠️ Negativos</h4><p>Desinformação · câmaras de eco e bolhas · dependência de algoritmos (engajamento, não relevância).</p></div>
+      </div>
+    </section>
+
+    <section class="card sec" id="r-fato">
+      <div class="kicker">Unidade I</div>
+      <h2>Fato, notícia e boato</h2>
+      <div class="grid">
+        <div class="mini"><h4>Fato</h4><p>Acontecimento <b>verificável</b> que realmente ocorreu. Matéria-prima bruta, existe por si só.</p></div>
+        <div class="mini"><h4>Notícia</h4><p>O fato apresentado de forma organizada, relevante e de interesse público. Resultado de apuração, seleção e redação.</p></div>
+        <div class="mini"><h4>Boato</h4><p>O oposto da notícia: informação falsa ou não confirmada, <b>sem fonte verificável</b>, que se espalha rápido e apela para emoções.</p></div>
+      </div>
+      <h3>Definições de notícia</h3>
+      <ul>
+        <li><b>Nilson Lage:</b> registro de um acontecimento a partir da ação que o deflagrou, hierarquizando as informações pela importância.</li>
+        <li>Todo fato <b>pode ou não</b> virar notícia; vira quando atende aos critérios de noticiabilidade.</li>
+        <li>Notícia orienta a sociedade e também é <b>o produto à venda</b>.</li>
+        <li><b>Charles Dana</b> (New York Daily Tribune): cachorro morder homem não é notícia; homem morder cachorro, sim. O diferente, novo e inédito vira notícia.</li>
+      </ul>
+      <h3>Como reconhecer um boato</h3>
+      <ul>
+        <li><b>Falta de fonte</b> verificável (atenção: a IA já consegue simular isso).</li>
+        <li><b>Sem evidências:</b> se espalha pela repetição, não pela comprovação.</li>
+        <li><b>Intenção</b> de desinformar, manipular ou criar pânico.</li>
+        <li><b>Inconsistência:</b> falhas de lógica e erros fáceis de checar. Muitas vezes vem “travestido” de notícia.</li>
+      </ul>
+    </section>
+
+    <section class="card sec" id="r-criterios">
+      <div class="kicker">Unidade I</div>
+      <h2>Critérios de noticiabilidade</h2>
+      <p class="lede">Separam o que é notícia do que não é. Variam conforme a linha editorial e o público.</p>
+      <p><b>Base:</b> verdade · inédito · novo · interesse público.</p>
+      <div class="grid">
+        <div class="mini"><h4>Proximidade</h4><p>Geográfica, afetiva, cultural e temporal.</p><p class="ex">5 mortos no Brasil pesam mais que 20 na China.</p></div>
+        <div class="mini"><h4>Significância</h4><p>Intensidade e abrangência: quanto mais gente envolvida, mais relevante.</p></div>
+        <div class="mini"><h4>Proeminência</h4><p>Importância e posição social dos envolvidos e das nações.</p></div>
+        <div class="mini"><h4>Consonância</h4><p>Quanto mais fácil para o veículo cobrir (tempo, local), mais chance de virar notícia.</p></div>
+        <div class="mini"><h4>Imprevisibilidade</h4><p>Quanto mais inédito, mais notícia.</p></div>
+        <div class="mini"><h4>Negatividade / trágico</h4><p>Quanto mais desvia da norma (catástrofe), mais notícia. Linha editorial de Polícia.</p></div>
+        <div class="mini"><h4>Continuidade</h4><p>Desdobramentos também são notícia: é a <b>suíte</b>.</p></div>
+      </div>
+      <h3>Suíte</h3>
+      <p>Do francês “série, sequência”: reportagem com os desdobramentos de um fato noticiado antes. Deve <b>relembrar os fatos anteriores e trazer informação nova</b>.</p>
+      <ul>
+        <li><b>Empresa:</b> vende jornal.</li>
+        <li><b>Leitor:</b> acompanha o caso com mais profundidade.</li>
+        <li><b>Repórter:</b> ganha credibilidade por acompanhar o caso.</li>
+      </ul>
+    </section>
+
+    <section class="card sec" id="r-objetividade">
+      <div class="kicker">Unidade I</div>
+      <h2>Objetividade no jornalismo</h2>
+      <p class="lede">A busca incansável pela melhor versão possível da verdade, com técnicas e procedimentos éticos que minimizam a subjetividade.</p>
+      <div class="grid">
+        <div class="mini"><h4>Verificação dos fatos</h4><p>Checar tudo, confrontando com várias fontes.</p></div>
+        <div class="mini"><h4>Fato × opinião</h4><p>Deixar claro para o leitor o que é fato comprovado e o que é interpretação.</p></div>
+        <div class="mini"><h4>Diversidade de fontes</h4><p>Dar voz a lados e perspectivas diferentes.</p></div>
+        <div class="mini"><h4>Transparência</h4><p>Explicar conflitos de interesse, limitações da reportagem e o porquê de certas fontes.</p></div>
+      </div>
+      <div class="tip">Objetividade ≠ imparcialidade. A imparcialidade não existe; a objetividade é um <b>método</b> para reduzir a subjetividade.</div>
+    </section>
+
+    <section class="card sec" id="r-piramide">
+      <div class="kicker">Unidade I</div>
+      <h2>Pirâmide invertida e lead</h2>
+      <p class="lede">O mais importante vem primeiro, e o resto segue em ordem decrescente de importância.</p>
+      <p>Virou quase unanimidade porque <b>poupa o tempo do leitor</b> e permite <b>cortar o texto pelo fim</b> para caber no espaço sem estragar a notícia.</p>
+      <div class="scroll"><table>
+        <tr><th>Parágrafo</th><th>Conteúdo</th></tr>
+        <tr><td>1º · <b>Lead</b></td><td>Informações muito importantes: resumo do fato</td></tr>
+        <tr><td>2º · <b>Sublead</b></td><td>Informações importantes ligadas ao lead</td></tr>
+        <tr><td>3º a 5º</td><td>Informações complementares (falas dos entrevistados)</td></tr>
+        <tr><td>6º</td><td>Detalhes dispensáveis</td></tr>
+      </table></div>
+      <h3>Lead (lide)</h3>
+      <p>Do inglês “conduzir”. É o primeiro parágrafo e deve prender o leitor até o fim. Responde: <b>quem? o quê? quando? onde? como? por quê?</b></p>
+      <ul>
+        <li>Resumir o fato e identificar lugares e pessoas quando necessário.</li>
+        <li>Destacar o toque peculiar da história e estimular a leitura.</li>
+        <li><b>Nunca usar declarações de fontes.</b></li>
+      </ul>
+      <div class="go"><button class="btn primary" data-goto="quiz">Bora pro quiz →</button></div>
+    </section>
+  </div>
+  <footer>Feito com 💜 para estudar · baseado nas aulas da Unidade I (Textos Jornalísticos)</footer>
+</main>
+
+<script>
+// a = índice da resposta certa em o (as opções são embaralhadas na tela) · d = nível (F, M, D)
+const Q = [
+  // ---- Regras do bom texto ----
+  { t: "Bom texto", d: "F", q: "O que a regra da concisão pede?",
+    o: ["Dizer só o necessário, com objetividade e sem texto prolixo", "Escrever o máximo possível para não faltar informação", "Usar palavras difíceis para parecer profissional", "Repetir a informação principal em todo parágrafo"], a: 0,
+    h: "Conciso = curto e direto.",
+    e: "Concisão: dizer o necessário, ser objetivo e evitar o prolixo." },
+  { t: "Bom texto", d: "M", q: "“Escrever é cortar palavra.” Segundo a aula, quem ganha com o corte?",
+    o: ["O texto, o editor, o leitor e o setor de anúncios do jornal", "Só o repórter, que termina mais rápido", "Só a gráfica, que gasta menos tinta", "Ninguém: cortar empobrece o texto"], a: 0,
+    h: "São quatro beneficiados, e um deles vende espaço no jornal.",
+    e: "Cortar palavras beneficia o texto, o editor, o leitor e até o setor de anúncios (sobra espaço)." },
+  { t: "Bom texto", d: "F", q: "Quantas vezes a aula recomenda ler o texto antes de entregar?",
+    o: ["Três vezes, sendo uma em voz alta", "Uma vez, em silêncio", "Duas vezes, de trás para frente", "Nenhuma: o editor revisa"], a: 0,
+    h: "Um número ímpar, e uma das leituras é em voz alta.",
+    e: "Ler o texto 3 vezes, uma delas em voz alta." },
+  { t: "Bom texto", d: "F", q: "Como devem ser as frases do texto jornalístico?",
+    o: ["Curtas e em ordem direta", "Longas e com inversões", "Em ordem indireta para dar estilo", "Sempre em forma de pergunta"], a: 0,
+    h: "Sujeito, verbo, complemento.",
+    e: "Frases curtas e em ordem direta facilitam a leitura." },
+  { t: "Bom texto", d: "M", q: "Qual o tamanho de parágrafo recomendado na aula?",
+    o: ["Cerca de 5 linhas", "Cerca de 15 linhas", "Uma linha só", "Não há limite"], a: 0,
+    h: "Mesmo número da pipoca.",
+    e: "Parágrafos de 5 linhas deixam o texto arejado." },
+  { t: "Bom texto", d: "M", q: "Qual destas é a forma correta de escrever horário no texto jornalístico?",
+    o: ["21h25", "9:25 da noite", "nove e vinte e cinco p.m.", "21:25hs"], a: 0,
+    h: "A aula usa a escala de 0 a 24.",
+    e: "Horas de 0 a 24: 15 horas, 15h45, 8h30, 21h25." },
+  { t: "Bom texto", d: "D", q: "Na correção, a aula pede cuidado com a vírgula antes de quê?",
+    o: ["Do verbo, do “ou” e do “e”", "Do sujeito e do adjetivo", "De nomes próprios", "De números"], a: 0,
+    h: "Um é uma classe de palavra; os outros dois são conjunções curtinhas.",
+    e: "Cuidado com vírgula antes de verbo, “ou” e “e”." },
+  { t: "Bom texto", d: "D", q: "Para evitar ambiguidade, quais palavras a aula diz que quase sempre podem ser eliminadas?",
+    o: ["“Seu” e “sua”", "“O” e “a”", "“Que” e “se”", "“Não” e “nunca”"], a: 0,
+    h: "São possessivos que geram dúvida: de quem?",
+    e: "A maioria dos “seu” e “sua” pode sair do texto, evitando ambiguidade." },
+  { t: "Bom texto", d: "M", q: "Quais palavras a aula pede cuidado ao usar?",
+    o: ["Acho, como, coisa e através", "Quem, quando, onde e como", "Disse, afirmou, explicou e contou", "Hoje, ontem, amanhã e agora"], a: 0,
+    h: "Uma delas é a palavra mais vaga do português.",
+    e: "Cuidado com “acho / como / coisa / através”." },
+  { t: "Bom texto", d: "D", q: "Pleonasmo, cacófato e ambiguidade são cuidados de qual regra do bom texto?",
+    o: ["Clareza", "Concisão", "Correção", "Isenção"], a: 0,
+    h: "É a regra de não deixar dúvida para quem lê.",
+    e: "Estão na regra da clareza, junto com horas e informação 100% correta." },
+
+  // ---- Conceitos ----
+  { t: "Conceitos", d: "F", q: "O que a aula diz sobre a imparcialidade?",
+    o: ["Não existe, pois o jornalista tem seu próprio mundo e valores", "É obrigação do jornalista em todo texto", "Só existe no gênero opinativo", "É o mesmo que isenção"], a: 0,
+    h: "A aula é bem direta: ela é impossível.",
+    e: "Imparcialidade não existe: o jornalista carrega seus valores. O que se busca é a isenção." },
+  { t: "Conceitos", d: "M", q: "O que é isenção?",
+    o: ["Contraditório, com as versões de todas as partes envolvidas no fato; é obrigação do jornalista", "Não ter nenhuma opinião sobre nada", "Publicar apenas a versão oficial", "Não usar fontes no texto"], a: 0,
+    h: "Tem a ver com ouvir os lados.",
+    e: "Isenção: apresentar o contraditório, com as versões de todos os envolvidos. É uma obrigação." },
+  { t: "Conceitos", d: "M", q: "Simpatia ou antipatia por um entrevistado é um exemplo de:",
+    o: ["Subjetividade", "Credibilidade", "Qualidade", "Isenção"], a: 0,
+    h: "São as preferências de cada um.",
+    e: "Subjetividade: preferências pessoais, como simpatia ou antipatia por entrevistados ou fatos." },
+  { t: "Conceitos", d: "M", q: "Segundo a aula, como se conquista credibilidade?",
+    o: ["Com a busca constante da isenção, ética e respeito", "Publicando antes dos concorrentes", "Usando muitas aspas", "Tendo muitos seguidores"], a: 0,
+    h: "Ela depende de outro conceito da aula.",
+    e: "Credibilidade vem da perseguição constante da isenção, com ética e respeito." },
+  { t: "Conceitos", d: "F", q: "O que a aula chama de “a alma do jornalismo”?",
+    o: ["A fonte", "O título", "A foto", "O editor"], a: 0,
+    h: "Sem ela a matéria perde credibilidade e força.",
+    e: "Fonte é a alma do jornalismo: sem fontes, a matéria perde credibilidade e força." },
+  { t: "Conceitos", d: "M", q: "Qualidade, no jornalismo, é:",
+    o: ["Informação correta e precisa, vinda de fatos bem apurados, com ética", "Texto bonito e cheio de adjetivos", "Matéria longa com muitas fotos", "Notícia publicada primeiro"], a: 0,
+    h: "Está ligada à apuração.",
+    e: "Qualidade: informação correta e precisa, decorrente de fatos bem apurados. Ética." },
+  { t: "Conceitos", d: "D", q: "Como a aula define “verdade”?",
+    o: ["Um dos valores do conjunto de atributos que um acontecimento deve ter para virar notícia", "A opinião do jornalista sobre o fato", "Aquilo que a fonte oficial declara", "O que a maioria das pessoas acredita"], a: 0,
+    h: "Ela aparece também na lista de critérios de noticiabilidade.",
+    e: "Verdade é um dos atributos que o acontecimento precisa apresentar para se tornar notícia." },
+  { t: "Conceitos", d: "M", q: "O que é a Lei dos Lados?",
+    o: ["Ouvir todos os lados da história e publicá-los lado a lado, para o leitor formar a própria opinião", "Publicar só o lado mais forte da história", "Dividir a página em dois lados iguais", "Deixar o editor escolher um lado"], a: 0,
+    h: "Nasce da busca (impossível) pela imparcialidade, em nome da isenção.",
+    e: "Lei dos Lados: ouvir todos os lados e publicar as opiniões lado a lado; o leitor constrói a opinião." },
+  { t: "Conceitos", d: "D", q: "Qual problema a Lei dos Lados pode gerar?",
+    o: ["O repórter, em nome da isenção, pode publicar informações falsas só para dar voz às fontes", "O texto fica curto demais", "O leitor não consegue formar opinião", "O jornal deixa de ter linha editorial"], a: 0,
+    h: "Dar voz a todo mundo inclui dar voz a quem mente?",
+    e: "Em nome da isenção, o repórter pode acabar reproduzindo informações falsas das fontes." },
+  { t: "Conceitos", d: "M", q: "O que é a linha editorial?",
+    o: ["A política definida pela direção do veículo que determina como a empresa enxerga o mundo", "A linha que separa as colunas na página", "O nome do editor-chefe", "A ordem alfabética das editorias"], a: 0,
+    h: "Ela orienta termos, valores e hierarquia dos temas.",
+    e: "Linha editorial: política da direção que indica valores, orienta a redação, define termos e a hierarquia dos temas." },
+
+  // ---- Newsmaking e agenda-setting ----
+  { t: "Teorias", d: "F", q: "O que a teoria do newsmaking analisa?",
+    o: ["Como as notícias são construídas no cotidiano das redações", "Como o leitor esquece as notícias", "Como fazer anúncios no jornal", "Quem é o dono do jornal"], a: 0,
+    h: "“News” + “making” = fazer notícias.",
+    e: "Newsmaking estuda a construção da notícia no dia a dia da redação." },
+  { t: "Teorias", d: "M", q: "Para o newsmaking, a notícia é:",
+    o: ["Um produto social e industrial, resultado de seleção, codificação e transformação dos fatos", "Um espelho perfeito da realidade", "Uma opinião pessoal do repórter", "Um acontecimento natural, sem interferência"], a: 0,
+    h: "Ela é “fabricada” num processo.",
+    e: "A notícia é produto social e industrial: os fatos passam por seleção, codificação e transformação." },
+  { t: "Teorias", d: "M", q: "Quais são os três pilares do newsmaking?",
+    o: ["Noticiabilidade, rotinas produtivas e cultura profissional", "Lead, sublead e pirâmide invertida", "Fato, notícia e boato", "Ícone, índice e símbolo"], a: 0,
+    h: "Um é sobre critérios, outro sobre o trabalho na redação e outro sobre crenças.",
+    e: "Pilares: noticiabilidade, rotinas produtivas e cultura profissional." },
+  { t: "Teorias", d: "D", q: "Deadlines, fechamento de pautas e divisão de editorias fazem parte de qual pilar do newsmaking?",
+    o: ["Rotinas produtivas", "Cultura profissional", "Noticiabilidade", "Agenda-setting"], a: 0,
+    h: "É a organização do trabalho na redação.",
+    e: "Rotinas produtivas: a organização do trabalho molda como a realidade é relatada." },
+  { t: "Teorias", d: "D", q: "As crenças compartilhadas sobre o que é “bom jornalismo”, a ética e a linha editorial formam qual pilar?",
+    o: ["Cultura profissional", "Rotinas produtivas", "Noticiabilidade", "Gatewatching"], a: 0,
+    h: "É o que os jornalistas acreditam como categoria.",
+    e: "Cultura profissional: crenças, ética e linha editorial do veículo." },
+  { t: "Teorias", d: "M", q: "O que defende a teoria da agenda-setting?",
+    o: ["O público tende a achar mais importantes os assuntos que a imprensa veicula: a mídia pauta as conversas", "O leitor escolhe o que o jornal publica", "A imprensa não influencia a sociedade", "As notícias devem seguir a agenda do governo"], a: 0,
+    h: "“Agenda” = pauta.",
+    e: "Agendamento: a mídia define sobre o que a sociedade conversa no dia a dia." },
+  { t: "Teorias", d: "D", q: "Segundo a aula, a suíte é uma aplicação de qual teoria?",
+    o: ["Agenda-setting", "Gatewatching", "Pirâmide invertida", "Lei dos Lados"], a: 0,
+    h: "Manter o assunto em pauta dia após dia.",
+    e: "A suíte mantém o tema na pauta da sociedade: é aplicação da agenda-setting." },
+
+  // ---- Gatekeeper e gatewatching ----
+  { t: "Gatekeeper e gatewatching", d: "F", q: "O que faz o gatekeeper no jornalismo?",
+    o: ["Filtra os dados que chegam à redação e apresenta ao público só os mais importantes", "Vigia a porta do prédio do jornal", "Compartilha links de outros sites", "Vende anúncios"], a: 0,
+    h: "“Gatekeeper” = quem guarda o portão.",
+    e: "O gatekeeper decide o que passa: filtra as informações e publica as mais relevantes." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Quem levou o termo gatekeeper para o jornalismo, e quando?",
+    o: ["David White, em 1950", "Charles Dana, em 1890", "Nilson Lage, em 2001", "McLuhan, em 1964"], a: 0,
+    h: "Meio do século XX.",
+    e: "David White, em 1950, para medir o julgamento subjetivo na seleção das notícias." },
+  { t: "Gatekeeper e gatewatching", d: "D", q: "Qual destes NÃO está entre os preceitos que orientam o gatekeeper?",
+    o: ["O número de curtidas nas redes sociais", "A pressão do furo e do tempo para publicar", "As sanções subjetivas do próprio eu", "A posição ideológica do jornal"], a: 0,
+    h: "Três estão na lista da aula. Um é coisa do mundo dos algoritmos.",
+    e: "Preceitos: noticiabilidade, orientação empresarial, posição ideológica, sanções do próprio eu, pressão do furo e do tempo, linha editorial." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Qual é um ponto POSITIVO do gatekeeping?",
+    o: ["Hierarquização da informação, evitando sobrecarga para o público", "Exclusão de vozes minoritárias", "Limitação do debate público", "Vieses pessoais na seleção"], a: 0,
+    h: "Três opções são pontos negativos.",
+    e: "Positivos: qualidade e credibilidade, hierarquização da informação e responsabilidade editorial." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Qual é um ponto NEGATIVO do gatekeeping?",
+    o: ["Pode refletir vieses e excluir vozes de grupos sem acesso aos grandes veículos", "Garante a checagem dos fatos", "O veículo se responsabiliza pelo que publica", "O público recebe um resumo do que importa"], a: 0,
+    h: "Quem filtra também pode deixar coisas importantes de fora.",
+    e: "Negativos: subjetividade e vieses, limitação do debate e exclusão de vozes." },
+  { t: "Gatekeeper e gatewatching", d: "F", q: "O que é gatewatching?",
+    o: ["Monitorar e fazer curadoria de conteúdos que já estão publicados na web", "Filtrar a informação antes da publicação", "Vigiar a entrada da redação", "Escrever a notícia em pirâmide invertida"], a: 0,
+    h: "Surge com a internet. “Watch” = observar.",
+    e: "Gatewatching: em vez de filtrar antes, observa e seleciona o que já está disponível online." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Um influencer de política acompanha várias fontes, escolhe os links mais relevantes, comenta e compartilha. Ele exerce o papel de:",
+    o: ["Gatewatcher", "Gatekeeper", "Fonte oficial", "Editor-chefe"], a: 0,
+    h: "Ele não produz reportagem própria; ele faz curadoria.",
+    e: "Selecionar, comentar e compartilhar conteúdo já publicado é gatewatching." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Com o gatewatching, a função do jornalista se desloca de:",
+    o: ["Criador de conteúdo original para curador e agregador", "Curador para fotógrafo", "Editor para leitor passivo", "Repórter para assessor de imprensa"], a: 0,
+    h: "Com espaço ilimitado na internet, o papel passa a ser organizar o que já existe.",
+    e: "O jornalista passa de criador de conteúdo original a curador e agregador." },
+  { t: "Gatekeeper e gatewatching", d: "D", q: "Algoritmos decidem o que aparece com base em engajamento, não em relevância. Isso é:",
+    o: ["Um ponto negativo do gatewatching (dependência de algoritmos)", "Um ponto positivo do gatekeeping", "Um critério de noticiabilidade", "Um pilar da objetividade"], a: 0,
+    h: "Acontece nas redes sociais e mecanismos de busca.",
+    e: "Dependência de algoritmos é um ponto negativo do gatewatching, junto com desinformação e bolhas." },
+  { t: "Gatekeeper e gatewatching", d: "M", q: "Qual é um ponto POSITIVO do gatewatching?",
+    o: ["Mais diversidade de fontes e público ativo na curadoria", "Câmaras de eco e bolhas de filtro", "Proliferação de desinformação", "Dependência de algoritmos"], a: 0,
+    h: "Três opções são riscos.",
+    e: "Positivos: diversidade e pluralidade, velocidade e engajamento do público." },
+
+  // ---- Fato, notícia e boato ----
+  { t: "Fato, notícia e boato", d: "F", q: "No jornalismo, o que é fato?",
+    o: ["Um acontecimento verificável que realmente ocorreu; a matéria-prima bruta", "A versão do jornal sobre o acontecimento", "Uma informação sem fonte", "A opinião do leitor"], a: 0,
+    h: "Ele existe por si só, antes de alguém contar.",
+    e: "Fato: acontecimento real e verificável, matéria-prima bruta da realidade." },
+  { t: "Fato, notícia e boato", d: "F", q: "O que é notícia?",
+    o: ["O fato apresentado de forma organizada, relevante e de interesse público, após apuração, seleção e redação", "Qualquer acontecimento, mesmo sem apuração", "Um boato confirmado por redes sociais", "A opinião do editor sobre o fato"], a: 0,
+    h: "É o resultado do trabalho jornalístico.",
+    e: "Notícia transforma o fato em narrativa organizada e de interesse público." },
+  { t: "Fato, notícia e boato", d: "M", q: "Qual é a definição clássica de notícia de Nilson Lage?",
+    o: ["Registro de um acontecimento a partir da ação que o deflagrou, hierarquizando as informações pela importância", "Tudo o que o editor quiser publicar", "Opinião do jornal sobre os fatos do dia", "Texto com mais de 30 linhas"], a: 0,
+    h: "Tem a ver com hierarquizar.",
+    e: "Lage: registro do acontecimento a partir da ação que o deflagrou, hierarquizando pela importância." },
+  { t: "Fato, notícia e boato", d: "F", q: "Para Charles Dana, “homem morde cachorro” é notícia porque:",
+    o: ["O diferente, o novo e o inédito são tratados como notícia", "Envolve um animal", "Aconteceu longe", "Tem uma fonte oficial"], a: 0,
+    h: "Cachorro morder homem é comum.",
+    e: "Na visão simplista de Dana, o incomum e inédito é que vira notícia." },
+  { t: "Fato, notícia e boato", d: "M", q: "Qual afirmação sobre notícia aparece na aula?",
+    o: ["Todo fato pode ou não se tornar notícia", "Todo fato é automaticamente notícia", "Notícia não pode ser vendida", "Notícia dispensa apuração"], a: 0,
+    h: "Quem decide são os critérios de noticiabilidade.",
+    e: "Todo fato pode ou não virar notícia. A aula também lembra: notícia é o produto à venda." },
+  { t: "Fato, notícia e boato", d: "M", q: "Qual é a principal característica de um boato?",
+    o: ["A ausência de uma fonte verificável", "Ter muitas fotos", "Ser publicado em jornal impresso", "Ser escrito em pirâmide invertida"], a: 0,
+    h: "Pergunte: quem disse isso?",
+    e: "A falta de fonte verificável é a principal marca do boato." },
+  { t: "Fato, notícia e boato", d: "M", q: "Como o boato se espalha?",
+    o: ["Pela repetição e pelo apelo a emoções como medo e raiva, não pela comprovação", "Pela checagem em várias fontes", "Por meio de documentos oficiais", "Só por meio de jornais"], a: 0,
+    h: "Ele não tem provas, então precisa de outra força.",
+    e: "Boato se sustenta na repetição e em emoções (medo, raiva, esperança), sem evidências." },
+  { t: "Fato, notícia e boato", d: "D", q: "Por que a aula pede “muita atenção” com a falta de fonte do boato?",
+    o: ["Porque a IA já consegue criar boatos com aparência de fonte e de notícia", "Porque boatos sempre têm fonte oficial", "Porque fonte não importa mais", "Porque só jornais publicam boatos"], a: 0,
+    h: "Uma tecnologia recente mudou esse cenário.",
+    e: "A IA já “resolve” a falta de fonte, e o boato vem travestido de notícia. Por isso a checagem é essencial." },
+
+  // ---- Noticiabilidade ----
+  { t: "Noticiabilidade", d: "F", q: "O que são critérios de noticiabilidade?",
+    o: ["Critérios que separam o que é notícia do que não é; variam conforme a linha editorial e o público", "Regras de gramática do texto", "O preço de um anúncio", "A ordem dos parágrafos da notícia"], a: 0,
+    h: "“Noticiável” = que pode virar notícia.",
+    e: "Eles distinguem o que é notícia e mudam de jornal para jornal." },
+  { t: "Noticiabilidade", d: "M", q: "Para um jornal brasileiro, 5 mortos num acidente no Brasil pesam mais que 20 na China. Qual critério explica isso?",
+    o: ["Proximidade", "Significância", "Consonância", "Imprevisibilidade"], a: 0,
+    h: "Geográfica, afetiva e cultural.",
+    e: "Proximidade: não só geográfica, mas também afetiva, cultural e temporal." },
+  { t: "Noticiabilidade", d: "M", q: "Quanto maior o número de pessoas envolvidas e a abrangência do acontecimento, mais chance de ser notícia. Esse é o critério de:",
+    o: ["Significância", "Proeminência", "Continuidade", "Consonância"], a: 0,
+    h: "Intensidade e abrangência.",
+    e: "Significância: quanto mais intenso e abrangente, mais relevante." },
+  { t: "Noticiabilidade", d: "M", q: "Um fato envolvendo o presidente da República tem mais chance de virar notícia pelo critério de:",
+    o: ["Proeminência social dos envolvidos", "Negatividade", "Consonância", "Continuidade"], a: 0,
+    h: "Importância e posição social de quem está envolvido.",
+    e: "Proeminência: a importância e a posição social dos sujeitos (e das nações) envolvidos." },
+  { t: "Noticiabilidade", d: "D", q: "Segundo a aula, o que é consonância?",
+    o: ["Quanto mais fácil para o veículo cobrir o acontecimento (tempo, local), mais chance de ser notícia", "O acontecimento ser trágico", "O acontecimento ser inédito", "Os desdobramentos de um fato"], a: 0,
+    h: "Tem a ver com a facilidade de cobertura.",
+    e: "Consonância, na aula: facilidade de cobertura em tempo e local." },
+  { t: "Noticiabilidade", d: "F", q: "Quanto mais imprevisível (inédito) for o acontecimento:",
+    o: ["Mais certo é que vire notícia", "Menos chance de virar notícia", "Mais ele vira boato", "Nada muda"], a: 0,
+    h: "Lembre do homem que morde o cachorro.",
+    e: "Imprevisibilidade: o inédito tem mais chance de ser notícia." },
+  { t: "Noticiabilidade", d: "M", q: "Catástrofes e acontecimentos que fogem da norma se encaixam em qual critério?",
+    o: ["Negatividade ou trágico", "Proeminência", "Consonância", "Continuidade"], a: 0,
+    h: "A aula cita a linha editorial de Polícia.",
+    e: "Negatividade/trágico: quanto mais se desvia da norma, mais pode ser notícia." },
+  { t: "Noticiabilidade", d: "M", q: "O critério de continuidade diz que desdobramentos também são notícia. Como isso se chama no jornalismo?",
+    o: ["Suíte", "Lead", "Pipoca", "Furo"], a: 0,
+    h: "Palavra francesa para “série, sequência”.",
+    e: "Suíte: reportagem com os desdobramentos de um fato já noticiado." },
+  { t: "Noticiabilidade", d: "D", q: "O que toda suíte deve ter?",
+    o: ["Relembrar os fatos já divulgados e trazer uma informação nova", "Repetir a matéria anterior sem mudanças", "Só a opinião do repórter", "Apenas fotos novas"], a: 0,
+    h: "Contexto do que passou + algo inédito.",
+    e: "A suíte rememora os fatos anteriores e traz informação nova." },
+  { t: "Noticiabilidade", d: "D", q: "Para o repórter, qual é a vantagem de fazer a suíte?",
+    o: ["Ganha credibilidade por estar acompanhando o caso", "Vende mais jornal", "Economiza papel", "Não precisa mais de fontes"], a: 0,
+    h: "Vender jornal é a vantagem da empresa, não do repórter.",
+    e: "Empresa: vende jornal. Leitor: acompanha o caso com profundidade. Repórter: ganha credibilidade." },
+
+  // ---- Objetividade ----
+  { t: "Objetividade", d: "M", q: "Como a aula define objetividade no jornalismo?",
+    o: ["A busca incansável pela melhor versão possível da verdade, com técnicas e procedimentos éticos que minimizam a subjetividade", "Ser totalmente imparcial e sem valores", "Escrever textos curtos", "Publicar só dados numéricos"], a: 0,
+    h: "É um método, não uma neutralidade absoluta.",
+    e: "Objetividade é método: técnicas e ética para reduzir a subjetividade e dar informação confiável." },
+  { t: "Objetividade", d: "D", q: "Qual destes NÃO é um pilar da objetividade como método?",
+    o: ["Neutralidade absoluta do jornalista", "Verificação dos fatos", "Separação entre fato e opinião", "Diversidade de fontes"], a: 0,
+    h: "A aula diz que a imparcialidade não existe.",
+    e: "Pilares: verificação, separação fato/opinião, diversidade de fontes e transparência." },
+  { t: "Objetividade", d: "M", q: "Explicar ao leitor um conflito de interesse ou as limitações da reportagem é qual pilar da objetividade?",
+    o: ["Transparência", "Verificação dos fatos", "Diversidade de fontes", "Concisão"], a: 0,
+    h: "Ser claro com o público sobre o que falta.",
+    e: "Transparência: explicar limitações, conflitos e a escolha de certas fontes." },
+
+  // ---- Pirâmide invertida e lead ----
+  { t: "Pirâmide e lead", d: "F", q: "O que é a pirâmide invertida?",
+    o: ["Técnica em que as informações mais importantes vêm no início e o resto segue em ordem decrescente", "Contar a história em ordem cronológica", "Deixar o mais importante para o final", "Dividir o texto em perguntas e respostas"], a: 0,
+    h: "A base larga (o mais importante) fica em cima.",
+    e: "Pirâmide invertida: do mais importante para o menos importante." },
+  { t: "Pirâmide e lead", d: "M", q: "Por que a pirâmide invertida virou quase unanimidade na imprensa?",
+    o: ["Poupa o tempo do leitor e permite cortar o texto pelo fim sem prejudicar a notícia", "Deixa o texto mais longo", "Esconde o principal para gerar suspense", "Dispensa o uso de fontes"], a: 0,
+    h: "Pense no editor sem espaço na página.",
+    e: "Ela economiza o tempo do leitor e deixa cortar os parágrafos finais para caber no espaço." },
+  { t: "Pirâmide e lead", d: "F", q: "De onde vem a palavra “lead”?",
+    o: ["Do inglês, “conduzir”", "Do francês, “série”", "Do latim, “ler”", "Do inglês, “porteiro”"], a: 0,
+    h: "Ele conduz o leitor até o fim do texto.",
+    e: "Lead vem do inglês “conduzir”: introduz e prende a atenção do leitor." },
+  { t: "Pirâmide e lead", d: "F", q: "Quais perguntas o lead clássico responde?",
+    o: ["Quem? O quê? Quando? Onde? Como? Por quê?", "Quanto custa? Onde comprar?", "Quem escreveu? Quem editou?", "Só “o quê?”"], a: 0,
+    h: "São seis perguntas básicas.",
+    e: "Lead: quem, o quê, quando, onde, como e por quê." },
+  { t: "Pirâmide e lead", d: "M", q: "O que é o sublead?",
+    o: ["O 2º parágrafo, com informações importantes ligadas ao lead", "O título da matéria", "O último parágrafo, com detalhes", "A legenda da foto"], a: 0,
+    h: "“Sub” = logo abaixo do lead.",
+    e: "Sublead: 2º parágrafo, com informações importantes ligadas ao lead." },
+  { t: "Pirâmide e lead", d: "M", q: "Na pirâmide invertida da aula, onde entram as falas dos entrevistados?",
+    o: ["Do 3º ao 5º parágrafo, como informações complementares", "No lead", "No título", "Só no último parágrafo"], a: 0,
+    h: "Depois do lead e do sublead.",
+    e: "3º ao 5º parágrafo: informações complementares, com as falas dos entrevistados." },
+  { t: "Pirâmide e lead", d: "D", q: "Qual destas é uma regra do lead?",
+    o: ["Nunca usar declarações de fontes", "Começar sempre com uma citação entre aspas", "Deixar o principal para o 2º parágrafo", "Ter pelo menos 15 linhas"], a: 0,
+    h: "As falas ficam mais para baixo no texto.",
+    e: "O lead resume o fato, identifica pessoas e lugares, destaca o toque peculiar e nunca usa declarações de fontes." },
+  { t: "Pirâmide e lead", d: "D", q: "O que fica no 6º parágrafo da pirâmide invertida?",
+    o: ["Detalhes dispensáveis", "O resumo do fato", "As informações mais importantes", "A opinião do jornal"], a: 0,
+    h: "É o primeiro a ser cortado se faltar espaço.",
+    e: "6º parágrafo: detalhes dispensáveis, que podem ser cortados sem prejuízo." },
+];
+
+const LV = { F: "Fácil", M: "Médio", D: "Difícil" };
+
+// tema do quiz -> seção da revisão
+const SEC = { "Bom texto": "r-texto", "Conceitos": "r-conceitos", "Teorias": "r-teorias", "Gatekeeper e gatewatching": "r-gate",
+              "Fato, notícia e boato": "r-fato", "Noticiabilidade": "r-criterios", "Objetividade": "r-objetividade",
+              "Pirâmide e lead": "r-piramide" };
+
+const $ = id => document.getElementById(id);
+let order, i, score, hints, answered, misses, level;
+
+// ---- abas ----
+function setView(v, anchor) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === v));
+  $("view-quiz").classList.toggle("hidden", v !== "quiz");
+  $("view-revisao").classList.toggle("hidden", v !== "revisao");
+  if (anchor) $(anchor).scrollIntoView(); else window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setView(t.dataset.view));
+document.querySelector("[data-goto=quiz]").onclick = () => setView("quiz");
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-sec]");
+  if (a) { e.preventDefault(); setView("revisao", a.dataset.sec); }
+});
+
+// ---- quiz ----
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; }
+  return a;
+}
+
+const pool = lv => lv === "all" ? Q : Q.filter(x => x.d === lv);
+
+function pickLevel() {
+  document.querySelectorAll(".level").forEach(b => {
+    b.querySelector("small").textContent = `${pool(b.dataset.level).length} perguntas`;
+    b.onclick = () => start(b.dataset.level);
+  });
+  $("quiz").classList.add("hidden"); $("result").classList.add("hidden"); $("levels").classList.remove("hidden");
+}
+
+function start(lv) {
+  level = lv; order = shuffle(pool(lv)); i = 0; score = 0; hints = 0; misses = {};
+  $("levels").classList.add("hidden"); $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  show();
+}
+
+function show() {
+  const item = order[i];
+  answered = false;
+  $("count").textContent = `Pergunta ${i + 1} de ${order.length} · ${score} acerto${score === 1 ? "" : "s"}`;
+  $("topic").textContent = item.t;
+  $("level").textContent = LV[item.d];
+  $("level").className = "pill lvl-" + item.d;
+  $("progress").style.width = `${(i / order.length) * 100}%`;
+  $("question").textContent = item.q;
+  $("hint").classList.add("hidden"); $("hint").textContent = "💡 " + item.h;
+  $("exp").className = "box exp hidden";
+  $("hintBtn").disabled = false;
+  $("nextBtn").classList.add("hidden");
+  const box = $("options"); box.innerHTML = "";
+  shuffle(item.o.map((text, idx) => ({ text, ok: idx === item.a }))).forEach((op, n) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.dataset.ok = op.ok;
+    b.innerHTML = `<span class="letter">${"ABCD"[n]}</span><span></span>`;
+    b.lastChild.textContent = op.text;
+    b.onclick = () => pick(b);
+    box.appendChild(b);
+  });
+}
+
+function pick(btn) {
+  if (answered) return;
+  answered = true;
+  const item = order[i], right = btn.dataset.ok === "true";
+  if (right) score++; else misses[item.t] = (misses[item.t] || 0) + 1;
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.ok === "true") b.classList.add("ok");
+  });
+  if (!right) btn.classList.add("bad");
+  const exp = $("exp");
+  exp.className = "box exp " + (right ? "ok" : "bad");
+  exp.textContent = (right ? "✅ Acertou! " : "❌ Quase! ") + item.e + " ";
+  if (!right) {
+    const a = document.createElement("a");
+    a.href = "#"; a.dataset.sec = SEC[item.t]; a.textContent = "Revisar este tema →";
+    exp.appendChild(a);
+  }
+  $("count").textContent = `Pergunta ${i + 1} de ${order.length} · ${score} acerto${score === 1 ? "" : "s"}`;
+  $("hintBtn").disabled = true;
+  $("nextBtn").textContent = i + 1 < order.length ? "Próxima →" : "Ver resultado";
+  $("nextBtn").classList.remove("hidden");
+  $("nextBtn").focus();
+}
+
+$("hintBtn").onclick = () => {
+  if ($("hint").classList.contains("hidden")) { hints++; $("hint").classList.remove("hidden"); }
+};
+$("nextBtn").onclick = () => { i++; i < order.length ? show() : finish(); };
+$("restart").onclick = pickLevel;
+$("again").onclick = () => start(level);
+
+function finish() {
+  $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+  const pct = Math.round((score / order.length) * 100);
+  $("ring").style.setProperty("--p", pct);
+  $("score").textContent = `${score}/${order.length}`;
+  $("pct").textContent = `${pct}%`;
+  $("msg").textContent = pct >= 90 ? "Arrasou! Pode dar aula disso 🏆" :
+                         pct >= 70 ? "Muito bem! Está pronta para a prova 💪" :
+                         pct >= 50 ? "Bom caminho! Revisa os erros e tenta de novo 📚" :
+                                     "Bora revisar o material e jogar de novo 💜";
+  $("hintsUsed").textContent = `Nível: ${level === "all" ? "Todas" : LV[level]} · Dicas usadas: ${hints}`;
+  const weak = $("weak"); weak.innerHTML = "";
+  Object.entries(misses).sort((a, b) => b[1] - a[1]).forEach(([t, n]) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span></span><a href="#" data-sec="${SEC[t]}">Revisar →</a>`;
+    li.firstChild.textContent = `${t}: ${n} erro${n > 1 ? "s" : ""}`;
+    weak.appendChild(li);
+  });
+}
+
+// autoverificação: toda pergunta tem dica, explicação, resposta válida e seção de revisão
+Q.forEach((x, n) => console.assert(x.h && x.e && x.o[x.a] && $(SEC[x.t]) && LV[x.d], "pergunta inválida", n));
+pickLevel();
+</script>
+</body>
+</html>
